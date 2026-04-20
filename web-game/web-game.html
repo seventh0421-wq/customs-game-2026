@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球海關大查驗 - 台語 RPG 冒險</title>
+    <style>
+        /* ================= 基礎設定與變數 ================= */
+        :root {
+            --primary-color: #6C5CE7;
+            --secondary-color: #00CEC9;
+            --accent-color: #FD79A8;
+            --bg-dark: #2D3436;
+            --text-light: #FDCB6E;
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --correct-color: #00b894;
+            --wrong-color: #d63031;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft JhengHei';
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: radial-gradient(circle at center, #2c3e50 0%, #000000 100%);
+            overflow: hidden;
+        }
+
+        /* 背景動態魔法粒子 */
+        .bg-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #ffffff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            animation: stars 4s linear infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes stars {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-200px); }
+        }
+
+        section {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        section.active {
+            display: flex;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* ================= 共用元件 ================= */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            text-align: center;
+            max-width: 90%;
+            width: 500px;
+        }
+
+        h1, h2, h3 {
+            color: var(--text-light);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 2px solid var(--primary-color);
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 15px var(--secondary-color);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 20px rgba(253, 121, 168, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* ================= 教師後台樣式 ================= */
+        .teacher-panel {
+            background: rgba(45, 52, 54, 0.95);
+            width: 95%;
+            max-width: 1000px;
+            height: 85vh;
+            border: 2px solid var(--secondary-color);
+            box-shadow: 0 0 30px rgba(0, 206, 201, 0.4);
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            border-radius: 20px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .teacher-table-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-top: 20px;
+            background: #1e272e;
+            border-radius: 10px;
+            border: 1px solid #555;
+        }
+
+        .teacher-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: #fff;
+        }
+
+        .teacher-table th {
+            background: var(--primary-color);
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            font-size: 1.2rem;
+            white-space: nowrap;
+        }
+
+        .teacher-table td {
+            padding: 15px;
+            border-bottom: 1px solid #444;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .teacher-table tbody tr:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* ================= 其他共用畫面 ================= */
+        .char-create-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+            justify-content: center;
+        }
+
+        .avatars-box, .cert-box {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+        }
+
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .avatar-item {
+            background: rgba(0,0,0,0.4);
+            border: 3px solid transparent;
+            border-radius: 15px;
+            padding: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .avatar-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .avatar-item.selected {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            transform: scale(1.05);
+        }
+
+        .avatar-desc-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-left: 5px solid var(--secondary-color);
+            border-radius: 5px;
+            font-size: 1.1rem;
+            color: #fff;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .cert-box {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border-radius: 10px;
+            border: 5px double #B8860B;
+            position: relative;
+        }
+        
+        .badge {
+            font-size: 3rem;
+            margin: 10px 0;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+        }
+
+        #map-area {
+            position: relative;
+            width: 100%;
+            flex-grow: 1;
+            max-height: calc(100vh - 120px);
+        }
+
+        .map-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 5;
+        }
+
+        .taiwan-island {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #00b894, #006266);
+            border-radius: 50%;
+            box-shadow: 0 0 30px #00b894;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            animation: pulse 2s infinite;
+            border: 2px solid #55efc4;
+            flex-direction: column;
+        }
+
+        .taiwan-island span { font-size: 0.8rem; opacity: 0.9; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 20px #00b894; }
+            50% { box-shadow: 0 0 50px #00b894; }
+            100% { box-shadow: 0 0 20px #00b894; }
+        }
+
+        .map-marker {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid #aaa;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.3s;
+            transform: translate(-50%, -50%);
+            flex-direction: column;
+            color: #ccc;
+        }
+
+        .map-marker.unlocked {
+            background: var(--primary-color);
+            border-color: #FFD700;
+            color: #FFD700;
+            box-shadow: 0 0 15px var(--primary-color);
+        }
+
+        .map-marker:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+            z-index: 10;
+        }
+
+        .marker-icon { font-size: 1.5rem; }
+        .marker-name { font-size: 0.7rem; margin-top: -5px; font-weight: bold; background: rgba(0,0,0,0.6); padding: 2px 4px; border-radius: 4px; position: absolute; bottom: -20px; white-space: nowrap;}
+
+        .dashboard {
+            width: 100%;
+            height: 120px;
+            background: rgba(0,0,0,0.8);
+            border-top: 2px solid var(--primary-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 10;
+        }
+
+        .rank-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .medal-icon {
+            font-size: 3rem;
+            filter: drop-shadow(0 0 10px #FFD700);
+        }
+
+        .progress-bar-container {
+            width: 300px;
+            background: #333;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #555;
+            margin-top: 5px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00CEC9, #6C5CE7);
+            width: 0%;
+            transition: width 0.5s ease-out;
+        }
+
+        .quiz-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 800px) {
+            .quiz-container { flex-direction: column; }
+        }
+
+        .quiz-left {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .quiz-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .npc-dialog {
+            background: rgba(255,255,255,0.9);
+            color: #000;
+            padding: 20px;
+            border-radius: 15px;
+            border: 4px solid var(--primary-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            min-height: 150px;
+            position: relative;
+        }
+
+        .npc-icon {
+            font-size: 4rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .dialog-text {
+            font-size: 1.2rem;
+            flex-grow: 1;
+            font-weight: bold;
+        }
+
+        .clue-steps {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        .clue-dot {
+            width: 12px; height: 12px; border-radius: 50%; background: #ccc;
+        }
+        .clue-dot.active { background: var(--primary-color); }
+
+        .btn-next-clue {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .control-panel {
+            background: #2D3436;
+            border: 3px solid #555;
+            border-radius: 15px;
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .opt-btn {
+            background: #4b6584;
+            color: white;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .opt-btn .cn { font-size: 1.2rem; font-weight: bold; }
+        .opt-btn .tl { font-size: 0.9rem; color: #a5b1c2; }
+
+        .opt-btn:hover { background: #778ca3; }
+        .opt-btn.selected {
+            background: var(--primary-color);
+            border-color: #FFD700;
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        .execute-btn {
+            background: #e84118;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #c23616;
+            margin-top: auto;
+            text-align: center;
+        }
+        .execute-btn:hover { background: #ff4757; }
+        .execute-btn:active { transform: translateY(5px); box-shadow: none; }
+
+        .xray-machine {
+            background: #1e272e;
+            border: 10px solid #808e9b;
+            border-radius: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
+            transition: all 0.5s;
+        }
+
+        .xray-screen {
+            width: 80%;
+            height: 60%;
+            background: #000;
+            border-radius: 10px;
+            border: 2px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            color: transparent;
+            text-shadow: none;
+            transition: all 0.5s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .xray-screen::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        .xray-machine.success .xray-screen {
+            background: #002200;
+            border-color: var(--correct-color);
+            box-shadow: 0 0 30px var(--correct-color), inset 0 0 20px var(--correct-color);
+            color: var(--correct-color);
+            text-shadow: 0 0 10px var(--correct-color);
+        }
+
+        .xray-machine.error .xray-screen {
+            background: #220000;
+            border-color: var(--wrong-color);
+            box-shadow: 0 0 30px var(--wrong-color), inset 0 0 20px var(--wrong-color);
+            color: var(--wrong-color);
+            text-shadow: 0 0 10px var(--wrong-color);
+        }
+
+        .xray-result-text {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ccc;
+        }
+        .success .xray-result-text { color: var(--correct-color); }
+        .error .xray-result-text { color: var(--wrong-color); }
+
+        #modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 500px;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-icon { font-size: 5rem; margin-bottom: 20px; }
+        .modal-title { font-size: 2rem; color: #FFF; margin-bottom: 10px; }
+        .modal-text { font-size: 1.2rem; color: #EEE; margin-bottom: 25px; }
+
+        .btn-back-map {
+            position: absolute;
+            top: 20px; left: 20px;
+            background: rgba(0,0,0,0.5);
+            color: white; border: 2px solid white;
+            padding: 10px 20px; border-radius: 10px; cursor: pointer;
+            z-index: 20;
+        }
+        .btn-back-map:hover { background: white; color: black; }
+
+        .event-panel {
+            border: 3px solid #ff7675;
+            box-shadow: 0 0 40px rgba(255, 118, 117, 0.4);
+            max-width: 600px;
+            width: 90%;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .event-title {
+            color: #ff7675;
+            font-size: 2.5rem;
+            text-shadow: 0 0 15px rgba(255, 118, 117, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .event-desc {
+            font-size: 1.3rem;
+            margin: 20px 0;
+            color: #fff;
+            line-height: 1.6;
+            text-align: left;
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .victory-panel {
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.4);
+            animation: slideUp 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 600px;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .final-medal-container {
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .final-medal {
+            font-size: 8rem;
+            animation: floatMedal 3s ease-in-out infinite, glowMedal 2s infinite alternate;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+        }
+
+        @keyframes floatMedal {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+
+        @keyframes glowMedal {
+            from { filter: drop-shadow(0 0 20px #FFD700) drop-shadow(0 0 40px #FF8C00); }
+            to { filter: drop-shadow(0 0 40px #FFD700) drop-shadow(0 0 80px #FF8C00); }
+        }
+
+        .victory-title {
+            color: #FFD700;
+            font-size: 3rem;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            margin-bottom: 10px;
+        }
+        
+        .victory-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: #EEE;
+            margin: 20px 0;
+        }
+
+        /* ================= 小圖鑑樣式 ================= */
+        .encyclopedia-container {
+            max-height: 350px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            text-align: left;
+            border: 1px solid #555;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        @media (max-width: 600px) {
+            .encyclopedia-container { grid-template-columns: 1fr; }
+        }
+
+        .encyclopedia-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--secondary-color);
+            padding: 10px 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.2s;
+        }
+
+        .encyclopedia-card:hover {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.2);
+            border-left-color: #FFD700;
+        }
+
+        .encyclopedia-icon {
+            font-size: 2.5rem;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+        }
+
+        .encyclopedia-info {
+            flex-grow: 1;
+        }
+
+        .encyclopedia-title {
+            color: #FFD700;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 3px;
+        }
+
+        .encyclopedia-tl {
+            font-size: 0.85rem;
+            color: #a5b1c2;
+            line-height: 1.4;
+        }
+
+        /* 自訂滾動條 */
+        .encyclopedia-container::-webkit-scrollbar { width: 8px; }
+        .encyclopedia-container::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 10px; }
+        .encyclopedia-container::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 10px; }
+        .encyclopedia-container::-webkit-scrollbar-thumb:hover { background: var(--secondary-color); }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="bg-particles"></div>
+
+    <!-- 畫面 1：登入畫面 -->
+    <section id="login-screen" class="active">
+        <div class="glass-panel" style="position: relative;">
+            <h1>🌍 全球海關大查驗 🌍</h1>
+            <p style="margin-bottom: 20px; color: #ddd;">台語 RPG 冒險遊戲</p>
+            <input type="text" id="player-name" placeholder="輸入玩家代號 (學號)" autocomplete="off">
+            <input type="password" id="player-pwd" placeholder="輸入通關密碼 (注意聽老師的題目)">
+            <select id="server-select">
+                <option value="s1">選擇伺服器：龍潭秘密航線</option>
+                <option value="s2">選擇伺服器：桃園第一航廈</option>
+                <option value="s3">選擇伺服器：福爾摩沙總部</option>
+            </select>
+            <button class="btn" onclick="goToCharacterCreation()" style="width: 100%; margin-bottom: 20px;">開始冒險 Start</button>
+            
+            <!-- 教師後台登入入口 (小巧低調的設計) -->
+            <button class="btn" onclick="goToTeacherLogin()" style="background: rgba(0,0,0,0.6); font-size: 1rem; padding: 10px 20px; box-shadow: none;">👨‍🏫 老師專用</button>
+        </div>
+    </section>
+
+    <!-- 畫面：教師登入 -->
+    <section id="teacher-login-screen">
+        <div class="glass-panel" style="border: 2px solid #00CEC9;">
+            <h2 style="color: #00CEC9;">👨‍🏫 進入管理後台</h2>
+            <input type="password" id="teacher-pwd" placeholder="輸入管理密碼">
+            <button class="btn" onclick="teacherLoginSubmit()" style="background: #00b894; width: 100%;">驗證身分</button>
+            <button class="btn" onclick="switchScreen('login-screen')" style="background: #636e72; width: 100%; margin-top: 10px;">返回大廳</button>
+        </div>
+    </section>
+
+    <!-- 畫面：教師管理後台 (排行榜與數據) -->
+    <section id="teacher-screen">
+        <div class="teacher-panel">
+            <h2 style="color: #00CEC9; text-align: center; margin-bottom: 10px;">🏆 競賽排行榜與進度監控 🏆</h2>
+            <p style="text-align: center; color: #aaa; margin-bottom: 15px;">排名規則：分數最高優先 ➡️ 耗時最短優先</p>
+            
+            <div class="teacher-table-container">
+                <table class="teacher-table">
+                    <thead>
+                        <tr>
+                            <th>名次 / 學號</th>
+                            <th>闖關進度</th>
+                            <th>總分 🌟</th>
+                            <th>耗時 ⏱️</th>
+                            <th>目前狀態</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-tbody">
+                        <tr><td colspan="5">連線雲端資料庫中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <button class="btn" onclick="closeTeacherDashboard()" style="background: #e17055; margin-top: 20px; align-self: center; padding: 10px 40px;">登出並返回遊戲</button>
+        </div>
+    </section>
+
+    <!-- 畫面 2：角色創建 -->
+    <section id="char-creation-screen">
+        <h2>👋 歡迎報到，<span id="display-name"></span>！請領取裝備</h2>
+        <div class="char-create-container">
+            <div class="glass-panel avatars-box">
+                <h3>選擇你的特務形象</h3>
+                <div class="avatar-grid">
+                    <div class="avatar-item selected" onclick="selectAvatar(this, 'https://i.meee.com.tw/Y7K9EoU.png', 0)">
+                        <img src="https://i.meee.com.tw/Y7K9EoU.png" alt="特務1">
+                    </div>
+                    <div class="avatar-item" onclick="selectAvatar(this, 'https://i.meee.com.tw/LYE7ift.png', 1)">
+                        <img src="https://i.meee.com.tw/LYE7ift.png" alt="特務2">
+                    </div>
+                    <div class="avatar-item" onclick="selectAvatar(this, 'https://i.meee.com.tw/NMZz7CM.png', 2)">
+                        <img src="https://i.meee.com.tw/NMZz7CM.png" alt="特務3">
+                    </div>
+                    <div class="avatar-item" onclick="selectAvatar(this, 'https://i.meee.com.tw/yMbLsga.png', 3)">
+                        <img src="https://i.meee.com.tw/yMbLsga.png" alt="特務4">
+                    </div>
+                </div>
+                <div id="avatar-desc" class="avatar-desc-box">嚴謹、重視規則、台語講得非常標準。</div>
+            </div>
+            <div class="cert-box glass-panel">
+                <h2 style="color: #b33939; border-bottom: 2px dashed #b33939; padding-bottom: 10px;">任命證書</h2>
+                <div class="badge">🛡️</div>
+                <h3 style="color: #2c3e50;">分發職位：全球海關檢查員</h3>
+                <p style="font-size: 1.1rem; line-height: 1.6; margin-top: 15px;">
+                    茲任命 <strong id="cert-name" style="color:#e17055; font-size:1.3rem;"></strong> <br>
+                    前往「台灣海關總部」報到。<br>
+                    你的任務是學會各國的台語名稱與名產，<br>
+                    阻擋錯誤的物品入關！
+                </p>
+                <button class="btn" onclick="goToMainMap()" style="margin-top: 30px; width: 100%;">接受任命，起飛！</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 畫面 3：主地圖與升級系統 -->
+    <section id="map-screen">
+        <div id="map-area">
+            <div class="map-center">
+                <div class="taiwan-island">
+                    台灣<br><span>Tâi-uân</span>
+                </div>
+            </div>
+            <!-- Marker 會透過 JS 動態產生 -->
+        </div>
+        
+        <div class="dashboard">
+            <div class="rank-info">
+                <div class="medal-icon" id="dash-medal">🔰</div>
+                <div>
+                    <div style="font-size: 0.9rem; color: #aaa;">目前階級</div>
+                    <div id="dash-rank" style="font-size: 1.5rem; font-weight: bold; color: #FFD700;">實習檢查員</div>
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 1.2rem; font-weight: bold;">🌍 解鎖進度：<span id="dash-progress-text">0 / 12</span> 國</div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="dash-progress-bar"></div>
+                </div>
+            </div>
+            <div class="rank-info">
+                <div style="text-align: right; margin-right: 10px;">
+                    <div id="dash-name" style="font-size: 1.2rem; font-weight: bold;"></div>
+                    <div style="font-size: 0.95rem; color: #FFD700; margin-top: 5px;">積分: <span id="dash-score" style="font-size: 1.3rem;">0</span></div>
+                </div>
+                <div class="avatar-item" style="width: 80px; height: 80px; padding: 2px; border: 2px solid #FFD700; cursor:default; background: rgba(0,0,0,0.5);">
+                    <img id="dash-avatar" src="https://i.meee.com.tw/Y7K9EoU.png" alt="avatar">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 畫面 4：解謎關卡 -->
+    <section id="quiz-screen">
+        <button class="btn-back-map" onclick="goToMainMap()">🔙 放棄查驗 (回地圖)</button>
+        <div class="quiz-container">
+            <div class="quiz-left">
+                <!-- NPC 對話 -->
+                <div class="npc-dialog">
+                    <div class="npc-icon">🤖</div>
+                    <div style="display: flex; flex-direction: column; flex-grow: 1;">
+                        <div style="color: #6c5ce7; font-weight: bold; margin-bottom: 5px;">旅客行李掃描系統</div>
+                        <div class="dialog-text" id="clue-text">請按下「下一步」讀取掃描線索...</div>
+                        <div class="clue-steps">
+                            <div class="clue-dot" id="dot-1"></div>
+                            <div class="clue-dot" id="dot-2"></div>
+                            <div class="clue-dot" id="dot-3"></div>
+                        </div>
+                    </div>
+                    <button class="btn-next-clue" id="btn-next-clue" onclick="nextClue()">讀取線索 🔎</button>
+                </div>
+
+                <!-- 操作面板 -->
+                <div class="control-panel">
+                    <h3 style="margin-bottom: 0; text-align: center;">⚙️ 海關查驗終端機 ⚙️</h3>
+                    <div style="display: flex; gap: 15px; flex-grow: 1;">
+                        <!-- 國家選項 -->
+                        <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="text-align: center; color: #00CEC9; font-weight: bold;">📌 選擇來源國家</div>
+                            <div class="options-grid" id="country-options">
+                                <!-- JS 生成 -->
+                            </div>
+                        </div>
+                        <!-- 名產選項 -->
+                        <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="text-align: center; color: #FD79A8; font-weight: bold;">📦 選擇申報名產</div>
+                            <div class="options-grid" id="item-options">
+                                <!-- JS 生成 -->
+                            </div>
+                        </div>
+                    </div>
+                    <button class="execute-btn" onclick="executeInspection()">🚨 執行查驗 🚨</button>
+                </div>
+            </div>
+
+            <div class="quiz-right">
+                <div class="xray-machine" id="xray-machine">
+                    <h3 style="position: absolute; top: 20px; color: #fff; letter-spacing: 5px;">X-RAY SCANNER</h3>
+                    <div class="xray-screen" id="xray-screen">❓</div>
+                    <div class="xray-result-text" id="xray-result-text">等待掃描中...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 隱藏事件：突發狀況 -->
+    <section id="event-screen">
+        <div class="glass-panel event-panel">
+            <h1 class="event-title" id="event-title">🚨 突發狀況 🚨</h1>
+            <div class="event-desc" id="event-desc">事件描述載入中...</div>
+            
+            <!-- 輸入模式 -->
+            <div id="event-input-container" style="display: none;">
+                <input type="text" id="event-input-answer" placeholder="請輸入你的答案..." style="text-align: center; font-size: 1.5rem; max-width: 300px;">
+                <button class="btn" onclick="submitEventInput()" style="width: 100%; max-width: 300px; display: block; margin: 20px auto; background: linear-gradient(45deg, #ff7675, #d63031);">確認答案</button>
+            </div>
+
+            <!-- 選擇模式 -->
+            <div id="event-choice-container" style="display: none; flex-direction: column; gap: 15px;">
+                <!-- JS 生成 -->
+            </div>
+
+            <div id="event-error-msg" style="color: #ff4757; font-weight: bold; margin-top: 20px; font-size: 1.2rem; min-height: 30px;"></div>
+        </div>
+    </section>
+
+    <!-- 畫面 5：通關頒獎 -->
+    <section id="victory-screen">
+        <div class="glass-panel victory-panel" style="max-width: 800px; width: 95%;">
+            <h1 class="victory-title">🎖️ 任務圓滿達成 🎖️</h1>
+            <div class="final-medal-container">
+                <div class="final-medal">🏆</div>
+            </div>
+            <h2 style="color: #00CEC9; font-size: 2rem;">最高榮譽：地球守護神</h2>
+            <div class="victory-text" style="margin-bottom: 5px;">
+                特務 <span id="victory-name" style="color: #FD79A8; font-size: 1.8rem; font-weight: bold;"></span><br>
+                你已經精通了 12 個國家的台語名稱與名產！<br>
+                總共獲得積分：<span id="victory-score" style="color: #FFD700; font-size: 1.5rem; font-weight: bold;">0</span> 分！
+            </div>
+            
+            <p style="color: #FDCB6E; font-size: 1rem; margin-bottom: 10px;">⬇️ 這是你這次任務的查驗圖鑑，一起複習吧！ ⬇️</p>
+            
+            <!-- 小圖鑑區域 -->
+            <div class="encyclopedia-container" id="encyclopedia-list">
+                <!-- JS 動態生成 -->
+            </div>
+
+            <button class="btn" onclick="location.reload()" style="background: linear-gradient(45deg, #f1c40f, #e67e22); box-shadow: 0 4px 15px rgba(241, 196, 15, 0.5); width: 100%; max-width: 300px;">🔄 重新開始冒險</button>
+        </div>
+    </section>
+
+    <!-- 彈出視窗 -->
+    <div id="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-icon" id="modal-icon">🎉</div>
+            <div class="modal-title" id="modal-title">標題</div>
+            <div class="modal-text" id="modal-text">內文說明</div>
+            <button class="btn" id="modal-btn" onclick="closeModal()">確認</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- 將 script 改為 module 以支援 Firebase SDK -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ================= Firebase 初始化與雲端連線 ================= */
+    const firebaseConfigStr = JSON.stringify({
+        apiKey: "AIzaSyBRvqguBVKBQGxbO9WpGMzUTOrAz1Wx_00",
+        authDomain: "customs-game-2026.firebaseapp.com",
+        projectId: "customs-game-2026",
+        storageBucket: "customs-game-2026.firebasestorage.app",
+        messagingSenderId: "330624322332",
+        appId: "1:330624322332:web:38213103dce979bbd208d9"
+    });
+    const appId = 'customs-game-2026';
+    
+    let app, auth, db, currentUser;
+    let dbReady = false;
+
+    async function initFirebase() {
+        try {
+            if(firebaseConfigStr !== '{}') {
+                const firebaseConfig = JSON.parse(firebaseConfigStr);
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    // 加入錯誤處理，以防在測試環境中使用您自己的 Firebase 設定時發生憑證不符
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        try {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } catch (e) {
+                            console.warn("憑證不符，改用匿名登入...", e);
+                            await signInAnonymously(auth);
+                        }
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                
+                await initAuth();
+                
+                onAuthStateChanged(auth, (u) => {
+                    currentUser = u;
+                    dbReady = !!u;
+                });
+            }
+        } catch(e) { 
+            console.error("雲端資料庫初始化失敗:", e); 
+        }
+    }
+    initFirebase();
+
+    /* ================= 計時與計分輔助函式 ================= */
+    function getElapsedTime() {
+        if (!gameState.startTime) return 0;
+        if (gameState.endTime) {
+            return Math.floor((gameState.endTime - gameState.startTime) / 1000);
+        }
+        return Math.floor((Date.now() - gameState.startTime) / 1000);
+    }
+
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}分 ${s}秒`;
+    }
+
+    function addScore(points) {
+        gameState.score = Math.max(0, gameState.score + points); // 最低0分
+        document.getElementById('dash-score').innerText = gameState.score;
+        saveStudentProgress(); // 成績變動時自動回報雲端
+    }
+
+    /* ================= 雲端進度儲存功能 ================= */
+    async function saveStudentProgress() {
+        if (!dbReady || !currentUser || !gameState.playerName) return;
+        
+        const safeDocId = gameState.playerName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '_').trim();
+        if (!safeDocId) return;
+
+        const progressRef = doc(db, 'artifacts', appId, 'public', 'data', 'student_scores', safeDocId);
+        
+        try {
+            await setDoc(progressRef, {
+                studentId: gameState.playerName,
+                unlockedCount: gameState.unlockedCountries.length,
+                isCompleted: gameState.unlockedCountries.length === 12,
+                score: gameState.score, // 記錄分數
+                timeSpent: getElapsedTime(), // 記錄耗時(秒)
+                lastUpdated: new Date().toISOString()
+            });
+        } catch(e) { 
+            console.error("成績上傳失敗:", e); 
+        }
+    }
+
+    /* ================= 音效引擎 (Web Audio API) ================= */
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol=0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const sfx = {
+        click: () => playTone(600, 'sine', 0.1, 0.05),
+        scan: () => {
+            for(let i=0; i<3; i++) setTimeout(() => playTone(1200 + i*200, 'square', 0.05, 0.02), i*80);
+        },
+        success: () => {
+            playTone(400, 'square', 0.1, 0.05);
+            setTimeout(() => playTone(600, 'square', 0.1, 0.05), 100);
+            setTimeout(() => playTone(800, 'square', 0.3, 0.05), 200);
+        },
+        error: () => {
+            playTone(300, 'sawtooth', 0.2, 0.05);
+            setTimeout(() => playTone(250, 'sawtooth', 0.3, 0.05), 150);
+        },
+        alert: () => {
+            for(let i=0; i<3; i++) {
+                setTimeout(() => playTone(800, 'square', 0.2, 0.05), i*400);
+                setTimeout(() => playTone(600, 'square', 0.2, 0.05), i*400 + 200);
+            }
+        },
+        victory: () => {
+            [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.15, 0.05), i*150));
+            setTimeout(() => playTone(880, 'square', 0.6, 0.05), 600);
+        },
+        levelup: () => {
+            playTone(523.25, 'sine', 0.1, 0.05);
+            setTimeout(() => playTone(659.25, 'sine', 0.1, 0.05), 100);
+            setTimeout(() => playTone(783.99, 'sine', 0.1, 0.05), 200);
+            setTimeout(() => playTone(1046.50, 'sine', 0.4, 0.05), 300);
+        }
+    };
+
+    // 綁定全域點擊音效
+    document.addEventListener('click', (e) => {
+        initAudio();
+        const target = e.target.closest('.btn, .opt-btn, .avatar-item, .map-marker, .btn-back-map');
+        if (target && !target.classList.contains('execute-btn') && target.id !== 'btn-next-clue') {
+            sfx.click();
+        }
+    });
+
+    /* ================= 遊戲資料庫 (題庫) ================= */
+    const dbData = [
+        { id: "JP", country: "日本", country_tl: "Ji̍t-pún", item: "壽司", item_tl: "siū-si", clues: ["我的國家在台灣隔壁，春天開滿櫻花。", "以前沒有冰箱，為了保存魚肉傷透腦筋。", "我們把魚肉用鹽醃製，並用白飯包起來發酵。"], pos: { top: "25%", left: "75%" }, icon: "🌸" },
+        { id: "KR", country: "韓國", country_tl: "Hân-kok", item: "泡菜", item_tl: "phàu-tshài", clues: ["我的國家冬天好長、好冷，會一直下雪。", "以前冬天種不出蔬菜，只好想辦法保存。", "我把白菜加鹽巴醃在大甕裡發酵，紅紅辣辣的！"], pos: { top: "15%", left: "65%" }, icon: "❄️" },
+        { id: "TH", country: "泰國", country_tl: "Thài-kok", item: "榴槤", item_tl: "liû-liân", clues: ["我的國家很熱，有很多大象。", "我們有一種水果之王，外表長滿尖刺。", "它的味道很濃，有人覺得香，有人覺得很臭！"], pos: { top: "70%", left: "40%" }, icon: "🐘" },
+        { id: "IN", country: "印度", country_tl: "Ìn-tōo", item: "咖哩", item_tl: "ka-lí", clues: ["我的國家人口很多，有泰姬瑪哈陵。", "因為天氣太熱吃不下飯，我們發明了一種醬汁。", "用薑黃、胡椒等香料煮成的濃濃醬汁，配飯超開胃！"], pos: { top: "60%", left: "20%" }, icon: "🕌" },
+        { id: "UK", country: "英國", country_tl: "Ing-kok", item: "紅茶", item_tl: "âng-tê", clues: ["我的國家有大笨鐘，還有國王跟女王。", "以前我們的貴族下午肚子餓，喜歡吃點心。", "我們會搭配一種深色的茶一起喝，這是從中國傳來的喔！"], pos: { top: "20%", left: "10%" }, icon: "☕" },
+        { id: "FR", country: "法國", country_tl: "Huat-kok", item: "香水", item_tl: "hiang-tsuí", clues: ["我的國家有很高的艾菲爾鐵塔，很浪漫。", "幾百年前的貴族覺得洗澡會生病，所以身上臭臭的。", "為了蓋住身上的味道，我們發明了香香的液體。"], pos: { top: "35%", left: "15%" }, icon: "🗼" },
+        { id: "DE", country: "德國", country_tl: "Tik-kok", item: "豬腳", item_tl: "ti-kha", clues: ["我的國家有很多童話城堡，還很會做汽車。", "我們冬天很冷，需要吃高熱量的肉類來保暖。", "這是一種外皮烤得超級酥脆的豬肉，要配酸菜吃！"], pos: { top: "25%", left: "25%" }, icon: "🏰" },
+        { id: "ZA", country: "南非", country_tl: "Lâm-hui", item: "黃金", item_tl: "n̂g-kim", clues: ["我來自非洲的最南端。", "一百多年前，我們那邊的農場發現了閃閃發亮的石頭。", "全世界的人都跑來我們這裡挖這個貴重的金屬！"], pos: { top: "85%", left: "25%" }, icon: "🦁" },
+        { id: "BR", country: "巴西", country_tl: "Pa-se", item: "咖啡", item_tl: "ko-pi", clues: ["我們是世界盃足球賽拿過最多冠軍的國家！", "我們有大片雨林，還有一種會長出紅色果實的樹。", "把果實裡的豆子烘焙後泡成黑色的飲料，大人超愛喝！"], pos: { top: "65%", left: "85%" }, icon: "⚽" },
+        { id: "AR", country: "阿根廷", country_tl: "A-kun-tîng", item: "牛肉", item_tl: "gû-bah", clues: ["球星梅西就是我們國家的人喔！", "我們有一大片平坦的草原，牛群每天都在散步曬太陽。", "因為運動量夠，我們的烤肉特別好吃！"], pos: { top: "85%", left: "80%" }, icon: "🥩" },
+        { id: "IT", country: "義大利", country_tl: "Í-tāi-lī", item: "披薩", item_tl: "phí-sà", clues: ["看地圖，我的國家形狀像一雙高跟馬靴！", "我們喜歡把麵團擀平去烤。", "在上面放番茄和起司，紅、白、綠剛好是我們的國旗顏色！"], pos: { top: "45%", left: "25%" }, icon: "👢" },
+        { id: "MX", country: "墨西哥", country_tl: "Be̍k-se-ko", item: "番麥", item_tl: "hoan-be̍h", clues: ["我們有特別的亡靈節，看足球時還喜歡玩波浪舞。", "我們是某種黃色顆粒農作物的故鄉。", "我們會把它磨成粉做成薄餅，包著肉變成塔可餅吃！"], pos: { top: "45%", left: "70%" }, icon: "🌵" }
+    ];
+
+    const eventsDB = [
+        { title: "🚨 行李超重危機", desc: "航空公司規定，每位旅客的行李限重 20 公斤。剛才查驗的旅客行李重達 25 公斤。請問他必須丟掉幾公斤的物品才能順利上飛機？ (請輸入數字)", type: "input", answer: "5" },
+        { title: "🗣️ 語言考驗", desc: "海關大廳有位外國旅客想找「蘋果」，但旁邊的阿嬤聽不懂國語。請問你該用哪一個台語發音來幫忙溝通？", type: "choice", options: ["A. Phōng-kó (蘋果)", "B. Káu-tô (猴桃)", "C. Ki-ang (不知)"], answer: 0 },
+        { title: "🕒 時差換算", desc: "為了確認班機起飛時間，特務必須有時差概念。台灣現在是中午 12 點，而日本的時間比台灣「快 1 小時」。請問日本當地現在是幾點？ (請輸入數字，例如 13)", type: "input", answer: "13" },
+        { title: "🕵️ 可疑人物情報", desc: "總部傳來緊急情報：一名跨國走私犯正準備通關！特徵是：【穿紅衣】、【戴帽子】、【沒有拿拐杖】。請從以下嫌疑犯中找出他！", type: "choice", options: ["嫌疑犯 A：穿藍衣、有戴帽、有拿拐杖", "嫌疑犯 B：穿紅衣、有戴帽、沒拿拐杖", "嫌疑犯 C：穿紅衣、沒戴帽、沒拿拐杖"], answer: 1 },
+        { title: "💱 沒收罰金換算", desc: "旅客因為攜帶違禁品被罰款 10 美金。如果現在的匯率是 1 美金 = 30 台幣。請問他需要繳交多少台幣的罰金？ (請輸入數字)", type: "input", answer: "300" },
+        { title: "🛂 護照年齡審查", desc: "海關必須核對旅客年齡。這位旅客的護照出生年份是 2010 年，今年是 2026 年，請問這位旅客今年幾歲？ (請輸入數字)", type: "input", answer: "16" },
+        { title: "🌡️ 體溫異常檢測", desc: "海關防疫規定：體溫超過 37.5 度者不得入境。掃描儀顯示三位旅客的體溫為：甲(36.5度)、乙(37.8度)、丙(37.0度)。請問哪一位必須被隔離？", type: "choice", options: ["旅客 甲", "旅客 乙", "旅客 丙"], answer: 1 }
+    ];
+    let availableEvents = [...eventsDB]; 
+    let currentEventData = null;
+    let currentEventCallback = null;
+
+    /* ================= 遊戲狀態 ================= */
+    let gameState = {
+        playerName: "",
+        avatar: "https://i.meee.com.tw/Y7K9EoU.png",
+        unlockedCountries: [],
+        currentQuizId: null,
+        clueIndex: 0,
+        selectedCountry: null,
+        selectedItem: null,
+        rankIndex: 0,
+        score: 0,
+        startTime: null,
+        endTime: null
+    };
+
+    const agentProfiles = [
+        "嚴謹、重視規則、台語講得非常標準。",
+        "樂觀、勇於挑戰、雖然台語還在學，但很敢開口講。",
+        "話很少、觀察力極強、能用台語精準說出各國名產的成分。",
+        "冷靜、博學多聞、能流利說出這 12 個國家的台語歷史。"
+    ];
+
+    const ranks = [
+        { threshold: 0, title: "實習檢查員", medal: "🔰" },
+        { threshold: 3, title: "初級探險家", medal: "🥉", sub: "亞洲通" },
+        { threshold: 6, title: "中級調查官", medal: "🥈", sub: "歐洲通" },
+        { threshold: 9, title: "資深特務", medal: "🥇", sub: "跨洲專家" },
+        { threshold: 12, title: "台語海關大師", medal: "🏆", sub: "地球守護神" }
+    ];
+
+    /* ================= 導航與畫面控制 ================= */
+    window.switchScreen = (screenId) => {
+        document.querySelectorAll('section').forEach(sec => sec.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    };
+
+    window.goToCharacterCreation = () => {
+        const nameInput = document.getElementById('player-name').value.trim();
+        const pwdInput = document.getElementById('player-pwd').value.trim();
+        
+        if(!nameInput) {
+            window.showModal("⚠️ 登入失敗", "請輸入玩家代號喔！", "確定", null, "⚠️");
+            return;
+        }
+        
+        if(pwdInput !== "2026") {
+            window.showModal("❌ 密碼錯誤", "請注意聽老師的題目喔！", "確定", null, "👂");
+            return;
+        }
+        
+        gameState.playerName = nameInput;
+        // 初始化競賽數值
+        gameState.startTime = Date.now();
+        gameState.score = 0;
+        gameState.endTime = null;
+        document.getElementById('dash-score').innerText = "0";
+
+        document.getElementById('display-name').innerText = nameInput;
+        document.getElementById('cert-name').innerText = nameInput;
+        
+        saveStudentProgress();
+        
+        window.switchScreen('char-creation-screen');
+    };
+
+    window.selectAvatar = (element, imgUrl, index) => {
+        document.querySelectorAll('.avatar-item').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+        gameState.avatar = imgUrl;
+        document.getElementById('avatar-desc').innerText = agentProfiles[index];
+    };
+
+    window.goToMainMap = () => {
+        renderMap();
+        updateDashboard();
+        window.switchScreen('map-screen');
+    };
+
+    /* ================= 地圖邏輯 ================= */
+    function renderMap() {
+        const mapArea = document.getElementById('map-area');
+        document.querySelectorAll('.map-marker').forEach(m => m.remove());
+
+        dbData.forEach(country => {
+            const isUnlocked = gameState.unlockedCountries.includes(country.id);
+            const marker = document.createElement('div');
+            marker.className = `map-marker ${isUnlocked ? 'unlocked' : ''}`;
+            marker.style.top = country.pos.top;
+            marker.style.left = country.pos.left;
+            
+            marker.innerHTML = `
+                <div class="marker-icon">${isUnlocked ? country.icon : '🔒'}</div>
+                <div class="marker-name">${isUnlocked ? country.country : '???'}</div>
+            `;
+            
+            marker.onclick = () => {
+                if(isUnlocked) {
+                    window.showModal("已經查驗過了！", "這個國家的特產我們已經很清楚囉！去挑戰其他未解鎖的國家吧！", "OK", null, "ℹ️");
+                } else {
+                    window.startQuiz(country.id);
+                }
+            };
+            
+            mapArea.appendChild(marker);
+        });
+    }
+
+    function updateDashboard() {
+        const count = gameState.unlockedCountries.length;
+        document.getElementById('dash-progress-text').innerText = `${count} / 12`;
+        document.getElementById('dash-progress-bar').style.width = `${(count / 12) * 100}%`;
+        document.getElementById('dash-name').innerText = gameState.playerName;
+        document.getElementById('dash-avatar').src = gameState.avatar;
+
+        let newRankIndex = 0;
+        for (let i = ranks.length - 1; i >= 0; i--) {
+            if (count >= ranks[i].threshold) {
+                newRankIndex = i;
+                break;
+            }
+        }
+
+        const currentRank = ranks[newRankIndex];
+        document.getElementById('dash-medal').innerText = currentRank.medal;
+        document.getElementById('dash-rank').innerText = currentRank.title;
+
+        if (newRankIndex > gameState.rankIndex) {
+            gameState.rankIndex = newRankIndex;
+            sfx.levelup();
+            setTimeout(() => {
+                window.showModal(
+                    "🎉 恭喜升級！ 🎉", 
+                    `你獲得了勳章：${currentRank.medal}<br>晉升為：<b>${currentRank.title}</b><br>${currentRank.sub ? '('+currentRank.sub+')' : ''}`, 
+                    "太棒了",
+                    null,
+                    "🎖️"
+                );
+            }, 500);
+        }
+    }
+
+    /* ================= 解謎關卡邏輯 ================= */
+    let currentCountryData = null;
+    let quizOptions = { countries: [], items: [] };
+
+    window.startQuiz = (countryId) => {
+        gameState.currentQuizId = countryId;
+        currentCountryData = dbData.find(c => c.id === countryId);
+        
+        gameState.clueIndex = 0;
+        gameState.selectedCountry = null;
+        gameState.selectedItem = null;
+        
+        document.getElementById('clue-text').innerText = "點擊下方按鈕讀取行李線索...";
+        document.getElementById('btn-next-clue').style.display = 'block';
+        document.getElementById('btn-next-clue').innerText = "讀取線索 🔎";
+        updateClueDots();
+        resetXray();
+
+        let otherCountries = dbData.filter(c => c.id !== countryId).sort(() => 0.5 - Math.random()).slice(0, 3);
+        quizOptions.countries = [currentCountryData, ...otherCountries].sort(() => 0.5 - Math.random());
+        let otherItems = dbData.filter(c => c.id !== countryId).sort(() => 0.5 - Math.random()).slice(0, 3);
+        quizOptions.items = [currentCountryData, ...otherItems].sort(() => 0.5 - Math.random());
+
+        renderOptions();
+        window.switchScreen('quiz-screen');
+    };
+
+    function renderOptions() {
+        const cContainer = document.getElementById('country-options');
+        const iContainer = document.getElementById('item-options');
+        cContainer.innerHTML = '';
+        iContainer.innerHTML = '';
+
+        quizOptions.countries.forEach(c => {
+            let btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<span class="cn">${c.country}</span><span class="tl">${c.country_tl}</span>`;
+            btn.onclick = () => {
+                cContainer.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.selectedCountry = c.id;
+            };
+            cContainer.appendChild(btn);
+        });
+
+        quizOptions.items.forEach(i => {
+            let btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerHTML = `<span class="cn">${i.item}</span><span class="tl">${i.item_tl}</span>`;
+            btn.onclick = () => {
+                iContainer.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.selectedItem = i.id;
+            };
+            iContainer.appendChild(btn);
+        });
+    }
+
+    window.nextClue = () => {
+        sfx.scan();
+        if (gameState.clueIndex < 3) {
+            document.getElementById('clue-text').innerText = currentCountryData.clues[gameState.clueIndex];
+            gameState.clueIndex++;
+            updateClueDots();
+            if(gameState.clueIndex === 3) {
+                document.getElementById('btn-next-clue').style.display = 'none';
+            }
+        }
+    };
+
+    function updateClueDots() {
+        for(let i=1; i<=3; i++) {
+            let dot = document.getElementById(`dot-${i}`);
+            if(i <= gameState.clueIndex) dot.classList.add('active');
+            else dot.classList.remove('active');
+        }
+    }
+
+    function resetXray() {
+        const xray = document.getElementById('xray-machine');
+        xray.className = 'xray-machine';
+        document.getElementById('xray-screen').innerText = '❓';
+        document.getElementById('xray-result-text').innerText = '等待掃描中...';
+    }
+
+    window.executeInspection = () => {
+        if (!gameState.selectedCountry || !gameState.selectedItem) {
+            window.showModal("⚠️ 操作錯誤", "請在面板上選擇「一個國家」與「一項名產」才能執行查驗！", "好", null, "⚙️");
+            return;
+        }
+
+        const xray = document.getElementById('xray-machine');
+        const isCorrect = (gameState.selectedCountry === currentCountryData.id && gameState.selectedItem === currentCountryData.id);
+
+        if (isCorrect) {
+            sfx.success();
+            addScore(100); // 答對加 100 分
+
+            xray.className = 'xray-machine success';
+            document.getElementById('xray-screen').innerText = '📦';
+            document.getElementById('xray-result-text').innerText = `✅ 查驗通過：${currentCountryData.item}`;
+            
+            setTimeout(() => {
+                gameState.unlockedCountries.push(currentCountryData.id);
+                const count = gameState.unlockedCountries.length;
+                
+                // 如果是最後一國，停止計時
+                if (count === 12) {
+                    gameState.endTime = Date.now();
+                }
+
+                // 雲端進度存檔 (裡面包含最新的分數跟秒數)
+                saveStudentProgress();
+                
+                window.showModal("✨ 查驗成功！ ✨", `原來是來自<b>${currentCountryData.country}</b>的<b>${currentCountryData.item}</b>！<br>台語唸作：<br>國家：${currentCountryData.country_tl}<br>名產：${currentCountryData.item_tl}`, "繼續 ➡️", () => {
+                    const triggerMilestones = [3, 4, 7, 8, 11, 12];
+                    if (triggerMilestones.includes(count)) {
+                        triggerRandomEvent(() => {
+                            if(count === 12) showVictoryScreen();
+                            else window.goToMainMap();
+                        });
+                    } else {
+                        if(count === 12) showVictoryScreen();
+                        else window.goToMainMap();
+                    }
+                }, "✨");
+            }, 1000);
+
+        } else {
+            sfx.error();
+            addScore(-20); // 答錯扣 20 分
+
+            xray.className = 'xray-machine error';
+            document.getElementById('xray-screen').innerText = '❌';
+            document.getElementById('xray-result-text').innerText = '🚨 查驗失敗：資料不符';
+            
+            setTimeout(() => {
+                window.showModal("❌ 查驗失敗", "嗶嗶！國家或名產選擇錯誤，扣除積分並請重新查驗！", "重試", () => {
+                    resetXray();
+                }, "🚨");
+            }, 500);
+        }
+    };
+
+    /* ================= 教師後台系統 ================= */
+    let unsubscribeDashboard = null;
+
+    window.goToTeacherLogin = () => {
+        window.switchScreen('teacher-login-screen');
+    };
+
+    window.teacherLoginSubmit = () => {
+        const pwd = document.getElementById('teacher-pwd').value;
+        if(pwd === "7736") {
+            document.getElementById('teacher-pwd').value = ""; 
+            loadTeacherDashboard();
+        } else {
+            window.showModal("❌ 驗證失敗", "教師專用密碼不正確！", "重新輸入", null, "🔒");
+        }
+    };
+
+    function loadTeacherDashboard() {
+        window.switchScreen('teacher-screen');
+
+        if (!dbReady || !currentUser) {
+            document.getElementById('teacher-tbody').innerHTML = "<tr><td colspan='5'>無法連接雲端資料庫，請稍後再試。</td></tr>";
+            return;
+        }
+
+        const scoresCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_scores');
+        document.getElementById('teacher-tbody').innerHTML = "<tr><td colspan='5'>即時資料載入中... 🔄</td></tr>";
+
+        unsubscribeDashboard = onSnapshot(scoresCol, (snapshot) => {
+            const students = [];
+            snapshot.forEach(doc => students.push(doc.data()));
+
+            // 【排名核心邏輯】：分數高者優先 -> 若分數相同，耗時少者優先
+            students.sort((a, b) => {
+                const scoreA = a.score || 0;
+                const scoreB = b.score || 0;
+                if (scoreB !== scoreA) {
+                    return scoreB - scoreA; // 降冪 (大到小)
+                }
+                const timeA = a.timeSpent || 0;
+                const timeB = b.timeSpent || 0;
+                return timeA - timeB; // 升冪 (短到長)
+            });
+
+            const tbody = document.getElementById('teacher-tbody');
+            tbody.innerHTML = '';
+            
+            if(students.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='5'>目前尚無學生紀錄。趕快請學生開始遊戲吧！</td></tr>";
+                return;
+            }
+
+            students.forEach((s, index) => {
+                const tr = document.createElement('tr');
+                const statusStr = s.isCompleted ? '<span style="color:#00b894; font-weight:bold;">通關 🏆</span>' : '遊戲中 🎮';
+                const timeStr = s.timeSpent ? formatTime(s.timeSpent) : '0秒';
+                const rankIcon = (index === 0) ? '🥇' : (index === 1) ? '🥈' : (index === 2) ? '🥉' : `${index + 1}.`;
+                
+                tr.innerHTML = `
+                    <td style="font-weight: bold; color: #FDCB6E;">${rankIcon} ${s.studentId}</td>
+                    <td><b style="color: #00CEC9;">${s.unlockedCount}</b> / 12</td>
+                    <td style="color: #FFD700; font-weight: bold;">${s.score || 0}</td>
+                    <td style="color: #a29bfe;">${timeStr}</td>
+                    <td>${statusStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }, (error) => {
+            console.error("Teacher Dashboard Error:", error);
+            document.getElementById('teacher-tbody').innerHTML = "<tr><td colspan='5' style='color:#d63031;'>讀取失敗，請確認資料庫權限設定。</td></tr>";
+        });
+    }
+
+    window.closeTeacherDashboard = () => {
+        if(unsubscribeDashboard) {
+            unsubscribeDashboard();
+            unsubscribeDashboard = null;
+        }
+        window.switchScreen('login-screen');
+    };
+
+    /* ================= 彈出視窗與突發事件 ================= */
+    let modalCallback = null;
+    window.showModal = (title, text, btnText, callback = null, icon = '🎉') => {
+        document.getElementById('modal-icon').innerText = icon;
+        document.getElementById('modal-title').innerHTML = title;
+        document.getElementById('modal-text').innerHTML = text;
+        document.getElementById('modal-btn').innerText = btnText;
+        modalCallback = callback;
+        document.getElementById('modal-overlay').style.display = 'flex';
+    };
+
+    window.closeModal = () => {
+        document.getElementById('modal-overlay').style.display = 'none';
+        if (modalCallback) {
+            modalCallback();
+            modalCallback = null;
+        }
+    };
+
+    function triggerRandomEvent(callback) {
+        sfx.alert();
+        if (availableEvents.length === 0) availableEvents = [...eventsDB]; 
+        
+        const randIndex = Math.floor(Math.random() * availableEvents.length);
+        currentEventData = availableEvents.splice(randIndex, 1)[0];
+        currentEventCallback = callback;
+
+        document.getElementById('event-title').innerText = currentEventData.title;
+        document.getElementById('event-desc').innerText = currentEventData.desc;
+        document.getElementById('event-error-msg').innerText = '';
+        document.getElementById('event-error-msg').style.color = '#ff4757';
+
+        const inputContainer = document.getElementById('event-input-container');
+        const choiceContainer = document.getElementById('event-choice-container');
+
+        if (currentEventData.type === 'input') {
+            inputContainer.style.display = 'block';
+            choiceContainer.style.display = 'none';
+            document.getElementById('event-input-answer').value = '';
+            document.getElementById('event-input-answer').focus();
+        } else {
+            inputContainer.style.display = 'none';
+            choiceContainer.style.display = 'flex';
+            choiceContainer.innerHTML = '';
+            currentEventData.options.forEach((opt, idx) => {
+                let btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.style.margin = '0';
+                btn.style.background = '#2d3436';
+                btn.style.border = '2px solid #ff7675';
+                btn.innerText = opt;
+                btn.onclick = () => checkEventChoice(idx);
+                choiceContainer.appendChild(btn);
+            });
+        }
+
+        window.switchScreen('event-screen');
+    }
+
+    function checkEventChoice(selectedIndex) {
+        if (selectedIndex === currentEventData.answer) {
+            passEvent();
+        } else {
+            sfx.error();
+            addScore(-10); // 事件答錯扣 10 分
+            document.getElementById('event-error-msg').innerText = "❌ 判斷錯誤！請再仔細推敲一下情報。";
+        }
+    }
+
+    window.submitEventInput = () => {
+        const val = document.getElementById('event-input-answer').value.trim();
+        if (val === currentEventData.answer) {
+            passEvent();
+        } else {
+            sfx.error();
+            addScore(-10); // 事件答錯扣 10 分
+            document.getElementById('event-error-msg').innerText = "❌ 答案不對喔！請重新檢查你的答案。";
+        }
+    };
+
+    function passEvent() {
+        sfx.success();
+        addScore(50); // 事件通關加 50 分
+        document.getElementById('event-error-msg').style.color = "#00b894";
+        document.getElementById('event-error-msg').innerText = "✅ 危機解除！表現得非常有條理！";
+        setTimeout(() => {
+            if (currentEventCallback) {
+                currentEventCallback();
+                currentEventCallback = null;
+            }
+        }, 1500);
+    }
+
+    function showVictoryScreen() {
+        sfx.victory();
+        document.getElementById('victory-name').innerText = gameState.playerName;
+        document.getElementById('victory-score').innerText = gameState.score; // 顯示最終分數
+        
+        // 載入小圖鑑資料
+        const encList = document.getElementById('encyclopedia-list');
+        encList.innerHTML = '';
+        dbData.forEach(data => {
+            const card = document.createElement('div');
+            card.className = 'encyclopedia-card';
+            card.innerHTML = `
+                <div class="encyclopedia-icon">${data.icon}</div>
+                <div class="encyclopedia-info">
+                    <div class="encyclopedia-title">${data.country} - ${data.item}</div>
+                    <div class="encyclopedia-tl">
+                        國：${data.country_tl}<br>
+                        產：${data.item_tl}
+                    </div>
+                </div>
+            `;
+            encList.appendChild(card);
+        });
+
+        window.switchScreen('victory-screen');
+    }
+
+    // 支援 Enter 鍵快捷操作
+    document.getElementById('player-name').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') window.goToCharacterCreation();
+    });
+    
+    document.getElementById('player-pwd').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') window.goToCharacterCreation();
+    });
+
+    document.getElementById('teacher-pwd').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') window.teacherLoginSubmit();
+    });
+
+</script>
+</body>
+</html>
